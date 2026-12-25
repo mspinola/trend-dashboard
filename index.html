@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trend Following Monitor</title>
+<meta name="description" content="DBMF, AHLT and KMLM side by side: where each managed futures ETF's book leans, what changed, and where they split.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f3f5f6; --surface: #fbfcfc; --ink: #0f1720; --ink-2: #4a5561; --muted: #7b8590;
+  --grid: #e2e6e9; --axis: #c5ccd2; --line: rgba(15, 23, 32, 0.10);
+  --accent: #1d5e8c; --wash: rgba(29, 94, 140, 0.07);
+  --long: #2a78d6; --short: #eb6834;
+  --sans: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d1013; --surface: #151a1e; --ink: #eef2f5; --ink-2: #b6bfc8; --muted: #7f8993;
+    --grid: #252c32; --axis: #39424a; --line: rgba(255,255,255,0.09);
+    --accent: #6fb0e0; --wash: rgba(111,176,224,0.09);
+    --long: #3987e5; --short: #d95926;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d1013; --surface: #151a1e; --ink: #eef2f5; --ink-2: #b6bfc8; --muted: #7f8993;
+  --grid: #252c32; --axis: #39424a; --line: rgba(255,255,255,0.09);
+  --accent: #6fb0e0; --wash: rgba(111,176,224,0.09);
+  --long: #3987e5; --short: #d95926;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--page); }
+body { margin: 0; color: var(--ink); font: 14px/1.5 var(--sans); padding-inline: 20px; padding-block: 28px 56px; }
+@media (max-width: 600px) { body { padding-inline: 16px; } }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 22px; min-width: 0; }
+.navs { display: grid; gap: 4px; margin-bottom: -8px; }
+nav.sites { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12.5px; }
+nav.sites a { color: var(--ink-2); text-decoration: none; padding: 3px 9px; border-radius: 6px; border: 1px solid transparent; white-space: nowrap; }
+nav.sites a:hover { background: var(--wash); color: var(--ink); }
+nav.sites a[aria-current] { color: var(--ink); font-weight: 600; border-color: var(--line); background: var(--surface); }
+nav.sites a:focus-visible, nav.pages a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+nav.sites .div { width: 1px; height: 14px; background: var(--axis); margin: 0 3px; }
+nav.sites .home { margin-left: auto; }
+nav.sites .new { margin-left: 5px; padding: 0 5px; border-radius: 4px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; vertical-align: 1px; color: #fff; background: #268bd2; }
+@media (max-width: 600px) { nav.sites .home { margin-left: 0; } nav.sites .div { display: none; } }
+nav.pages { display: flex; flex-wrap: wrap; gap: 2px 4px; font-size: 13px; border-bottom: 1px solid var(--line); }
+nav.pages a { color: var(--ink-2); text-decoration: none; padding: 5px 10px 6px; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+nav.pages a:hover { color: var(--ink); }
+nav.pages a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+
+header.top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; align-items: end; }
+.eyebrow { font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+h1 { margin: 2px 0 0; font-size: 26px; letter-spacing: -.01em; }
+.indep { font-size: 11.5px; color: var(--muted); max-width: 80ch; margin-top: 4px; }
+.asof { font-size: 12px; color: var(--muted); text-align: right; }
+.asof b { color: var(--ink-2); font-weight: 600; }
+.asof .old { color: var(--short); }
+@media (max-width: 600px) { .asof { text-align: left; } }
+h2 { margin: 0; font-size: 17px; }
+.sub { color: var(--muted); font-size: 12.5px; }
+section { display: grid; gap: 10px; min-width: 0; }
+.hd { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 14px; }
+
+/* ---- leans: one card per fund ---- */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 10px; display: grid; gap: 8px; min-width: 0; color: inherit; text-decoration: none; align-content: start; }
+a.card:hover { border-color: var(--axis); }
+a.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.card .t { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.card .tk { font-weight: 700; font-size: 16px; }
+.card .what { font-size: 11.5px; color: var(--muted); text-align: right; }
+.row { display: grid; grid-template-columns: 82px minmax(0, 1fr) 62px; align-items: center; gap: 8px; font-size: 12.5px; }
+.row .l { color: var(--ink-2); }
+.row .v { text-align: right; font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+.bar { position: relative; height: 12px; }
+.bar::before { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--axis); }
+.bar i { position: absolute; top: 1px; bottom: 1px; border-radius: 2px; }
+.bar i.pos { background: var(--long); } .bar i.neg { background: var(--short); }
+.bar s { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); opacity: .45; border-radius: 1px; }
+.na { color: var(--muted); font-size: 11.5px; grid-column: 2 / 4; }
+.foot { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 11.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 6px; }
+.foot b { color: var(--ink-2); font-family: var(--mono); font-weight: 500; }
+.key { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
+.key s { display: inline-block; width: 2px; height: 12px; background: var(--ink); opacity: .45; vertical-align: -2px; margin-right: 4px; }
+
+/* ---- tables ---- */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: 12.5px; padding: 4px 10px; border: 0; background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--wash); color: var(--ink); font-weight: 600; }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tw { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 6px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--ink-2); font-size: 12px; vertical-align: bottom; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); }
+tr:last-child td { border-bottom: 0; }
+td.num { font-family: var(--mono); font-size: 12.5px; }
+td.l, th.l { text-align: left; }
+.pos { color: var(--long); } .neg { color: var(--short); } .zero { color: var(--muted); }
+.pill { display: inline-block; min-width: 54px; padding: 1px 6px; border-radius: 5px; font-family: var(--mono); font-size: 12px; text-align: right; }
+.pill.pos { background: color-mix(in srgb, var(--long) 16%, transparent); }
+.pill.neg { background: color-mix(in srgb, var(--short) 16%, transparent); }
+.pill.small { background: transparent; opacity: .6; }
+.tag { font-size: 11.5px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--line); color: var(--ink-2); }
+.tag.split { border-color: var(--ink-2); color: var(--ink); font-weight: 600; }
+.tag.pos { color: var(--long); border-color: color-mix(in srgb, var(--long) 45%, transparent); }
+.tag.neg { color: var(--short); border-color: color-mix(in srgb, var(--short) 45%, transparent); }
+.chgnote { margin: 4px 0 8px; font-size: 11.5px; color: var(--muted); }
+.chgnote:empty { display: none; }
+.moves { display: grid; gap: 3px; font-size: 12.5px; color: var(--ink-2); }
+.moves b { color: var(--ink); }
+.moves .num { font-family: var(--mono); font-size: 12px; }
+.cls { color: var(--muted); font-size: 11.5px; font-weight: 400; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.two h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.heat { font-family: var(--mono); font-size: 12px; border-radius: 4px; padding: 1px 6px; display: inline-block; min-width: 46px; text-align: right; }
+
+td.num .cls { margin-left: 4px; }
+th .sub2 { display: block; font-weight: 400; color: var(--muted); font-size: 11.5px; }
+
+/* ---- returns against the index ---- */
+#pf td.num div { font-size: 11.5px; }
+#pf tr.ix td { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+@media (max-width: 520px) { #pf th, #pf td { padding: 6px 5px; } #pf td:first-child { white-space: normal; } }
+
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 13px; color: var(--ink-2); }
+details summary { cursor: pointer; color: var(--ink-2); font-size: 12.5px; }
+details[open] summary { margin-bottom: 8px; }
+details p { margin: 6px 0; max-width: 95ch; }
+details .tw { border: 0; }
+.legal { font-size: 11.5px; color: var(--muted); max-width: 110ch; }
+.empty { color: var(--muted); }
+</style>
+</head><body>
+<div class="wrap">
+  <div class="navs"><nav class="sites" aria-label="Monitors"><a href="https://trend.bluemagicai.com/" aria-current="true">Trend following</a><a href="https://allw.bluemagicai.com/" title="Risk parity">ALLW</a><a href="https://orr.bluemagicai.com/" title="Equity long/short">ORR</a><a href="https://roundhill.bluemagicai.com/" title="Roundhill fund books: DRAM, CHAT, LYTE, HUMN, MARS">Roundhill</a><span class="div" aria-hidden="true"></span><a href="https://sentiment.bluemagicai.com/" title="Investor sentiment: AAII, NAAIM, BofA FMS, Schwab STAX, Meisler poll">Sentiment</a><a href="https://internals.bluemagicai.com/" title="Market internals">Market</a><a href="https://etf.bluemagicai.com/" title="ETF flows and positioning">ETF</a><a href="https://consensus.bluemagicai.com/" title="What newsletters, media, YouTube and TV think this week">Consensus<span class="new">New</span></a><a class="home" href="https://bluemagicai.com/">COT Analyzer &rarr;</a></nav><nav class="pages" aria-label="Trend following"><a href="https://trend.bluemagicai.com/" aria-current="page">Summary</a><a href="https://dbmf.bluemagicai.com/">DBMF</a><a href="https://ahlt.bluemagicai.com/">AHLT</a><a href="https://kmlm.bluemagicai.com/">KMLM</a></nav></div>
+  <header class="top">
+    <div>
+      <div class="eyebrow">Managed futures ETFs, read from their published holdings</div>
+      <h1>Trend following, side by side</h1>
+      <div class="indep">An independent page built from each fund's published holdings. Not affiliated with, endorsed or reviewed by any fund sponsor. Not investment advice.</div>
+    </div>
+    <div class="asof" id="asof"></div>
+  </header>
+
+  <section aria-labelledby="h-lean">
+    <div class="hd"><h2 id="h-lean">Where each book leans</h2>
+      <div class="key"><span><i style="background:var(--long)"></i>long</span><span><i style="background:var(--short)"></i>short</span><span><s></s>a month ago</span></div></div>
+    <div class="cards" id="cards"></div>
+    <details><summary>How these are worked out</summary>
+      <p><b>Equities</b> and <b>commodities</b>: net futures exposure, % of NAV. <b>Bonds</b>: duration years, each bond future's weight times the duration of the bond it delivers, so a book at &minus;7 gains about 7% of NAV when yields rise one point. Notional would rank a fund short 2-year notes above one short the same amount of 10-year bonds. <b>US dollar</b>: the currency futures are foreign currencies against the dollar, so short the euro is long the dollar. <b>Gross</b>: the long and the short futures notional. <b>Collateral</b>: T-bills and cash, as each fund lists them.</p>
+      <p>Every bar in a row is on one scale across the funds, so a short bar is a small position, not a rounding.</p>
+      <p id="approx-note" hidden>* Uses rounded durations for the non-US bond futures (Bund, Bobl, Gilt, JGB, Canada), so read it to the nearest year.</p>
+    </details>
+  </section>
+
+  <section aria-labelledby="h-pf" id="s-pf" hidden>
+    <div class="hd"><h2 id="h-pf">How they did against the SG CTA Index</h2><div class="sub" id="pf-sub"></div></div>
+    <div class="tw"><table id="pf"></table></div>
+    <details><summary>How these are worked out</summary>
+      <p>The <b>SG CTA Index</b> follows about 20 of the largest trend-following and other managed futures programs, after their fees. DBMF is built to copy it. AHLT and KMLM are not, so for them it is a yardstick: what large managed futures funds made over the same days.</p>
+      <p>Funds: total return at market price, distributions added back. Every figure in the table ends on the same date, the last one the index has published, so the DBMF page can show a later one. Three years is the average per year; the rest are cumulative. Past performance, not investment advice.</p>
+    </details>
+  </section>
+
+  <section aria-labelledby="h-chg">
+    <div class="hd"><h2 id="h-chg">What changed</h2>
+      <div class="seg" role="group" aria-label="Change over" id="lk"></div></div>
+    <div class="tw"><table id="chg"></table></div>
+    <p class="chgnote" id="chg-note"></p>
+    <div class="moves" id="moves"></div>
+    <details><summary>Every market traded</summary><div class="tw"><table id="chg-all"></table></div>
+      <p>What each fund bought or sold, % of NAV, for trades of a point or more: the change in contracts at today's price. <b>Price move</b> is the rest of the change in weight, the position growing or shrinking with its market, and is left out of everything above. A creation or redemption makes a fund scale its whole book. AHLT and KMLM net that out; DBMF's figures do not, so a large DBMF flow shows up as buying or selling across the board.</p></details>
+  </section>
+
+  <section aria-labelledby="h-grid">
+    <div class="hd"><h2 id="h-grid">Where they split, where they agree</h2><div class="sub" id="grid-sub"></div></div>
+    <div class="tw"><table id="grid"></table></div>
+    <details><summary>Markets only one fund holds</summary><div class="tw"><table id="grid-one"></table></div></details>
+  </section>
+
+  <section aria-labelledby="h-cot" id="s-cot">
+    <div class="hd"><h2 id="h-cot">Who they move with</h2><div class="sub" id="cot-sub"></div></div>
+    <div class="two" id="cot"></div>
+    <details><summary>Every COT group, by asset class</summary><div id="cot-full"></div>
+      <p>How closely each fund's weekly position change follows each trader group's weekly change in net position, averaged over the US-listed markets in the class. A class has two to six markets, so read a cell as a lean. Shaded from 0.2. In Treasuries the leveraged funds' short is mostly the cash-futures basis trade, not a trend bet. Descriptive only, not a signal.</p></details>
+  </section>
+</div>
+<script>
+(function () {
+  const D = {"generated_at":"2026-12-25T08:32","cot_as_of":"2026-12-16","funds":[{"key":"DBMF","what":"CTA replication","url":"https://dbmf.bluemagicai.com/","as_of":"2026-12-24","stale":false,"collateral":0.851504,"lean":{"equity":-0.044667000000000005,"bonds":-3.67765281,"usd":0.468659,"commodity":-0.043448,"gross_long":0.32444500000000004,"gross_short":1.8880710000000003,"bonds_approx":false,"bonds_unknown":[]},"then":{"week":{"date":"2026-12-17","lean":{"equity":-0.03388100000000001,"bonds":-4.59412577,"usd":0.34979600000000005,"commodity":-0.046578999999999995,"gross_long":0.410998,"gross_short":1.867128,"bonds_approx":false,"bonds_unknown":[]},"change":{"basis":"traded","equity":-0.0036190000000000007,"bonds":0.7407469800000002,"usd":0.130639,"commodity":0,"gross_long":0.10039500000000001,"gross_short":0.253137,"bonds_approx":false,"bonds_unknown":[]},"moves":[{"market":"TU","name":"US 2-year","class":"rates","from":-0.4975,"to":-0.5751,"d":-0.0776,"kind":"shorted more","traded":-0.0948},{"market":"US","name":"US T-Bond","class":"rates","from":-0.1115,"to":-0.0174,"d":0.0941,"kind":"covered some","traded":0.0893},{"market":"JY","name":"Japanese yen","class":"fx","from":0.3197,"to":0.2407,"d":-0.079,"kind":"sold some","traded":-0.0669},{"market":"EC","name":"Euro","class":"fx","from":-0.6695,"to":-0.7094,"d":-0.0399,"kind":"shorted more","traded":-0.0638},{"market":"ES","name":"S&P 500","class":"equity","from":0.0177,"to":0.0027,"d":-0.015,"kind":"gone","traded":-0.0147},{"market":"TY","name":"US 10-year","class":"rates","from":-0.4169,"to":-0.4143,"d":0.0025,"kind":"shorted more","traded":-0.0131},{"market":"MES","name":"MSCI Emerging Markets","class":"equity","from":0.0446,"to":0.0537,"d":0.0091,"kind":"bought more","traded":0.0111}]},"month":{"date":"2026-11-24","lean":{"equity":0.06903499999999999,"bonds":-6.39487531,"usd":0.23573000000000005,"commodity":0.010213,"gross_long":0.481194,"gross_short":1.9117680000000004,"bonds_approx":false,"bonds_unknown":[]},"change":{"basis":"traded","equity":-0.10923799999999999,"bonds":2.26731603,"usd":0.264241,"commodity":-0.050038,"gross_long":0.25788500000000003,"gross_short":0.511552,"bonds_approx":false,"bonds_unknown":[]},"moves":[{"market":"EC","name":"Euro","class":"fx","from":-0.5185,"to":-0.7094,"d":-0.1909,"kind":"shorted more","traded":-0.2487},{"market":"US","name":"US T-Bond","class":"rates","from":-0.2184,"to":-0.0174,"d":0.201,"kind":"covered some","traded":0.1903},{"market":"TU","name":"US 2-year","class":"rates","from":-0.5508,"to":-0.5751,"d":-0.0243,"kind":"shorted more","traded":-0.0681},{"market":"ES","name":"S&P 500","class":"equity","from":0.0702,"to":0.0027,"d":-0.0675,"kind":"gone","traded":-0.0648},{"market":"MFS","name":"MSCI EAFE","class":"equity","from":-0.0397,"to":-0.101,"d":-0.0613,"kind":"shorted more","traded":-0.0585},{"market":"CL","name":"WTI crude","class":"commodity","from":0.0897,"to":0.0273,"d":-0.0623,"kind":"sold some","traded":-0.0559},{"market":"TY","name":"US 10-year","class":"rates","from":-0.5048,"to":-0.4143,"d":0.0905,"kind":"covered some","traded":0.0477},{"market":"JY","name":"Japanese yen","class":"fx","from":0.2828,"to":0.2407,"d":-0.042,"kind":"sold some","traded":-0.0156},{"market":"MES","name":"MSCI Emerging Markets","class":"equity","from":0.0386,"to":0.0537,"d":0.0151,"kind":"bought more","traded":0.0141}]},"cot":{"date":"2026-12-16","lean":{"equity":-0.03338,"bonds":-4.52743058,"usd":0.34067600000000003,"commodity":-0.04481600000000001,"gross_long":0.398785,"gross_short":1.8270530000000003,"bonds_approx":false,"bonds_unknown":[]},"change":{"basis":"traded","equity":-0.0036190000000000007,"bonds":0.6586609100000002,"usd":0.139224,"commodity":0,"gross_long":0.10039500000000001,"gross_short":0.284127,"bonds_approx":false,"bonds_unknown":[]},"moves":[{"market":"TU","name":"US 2-year","class":"rates","from":-0.4885,"to":-0.5751,"d":-0.0866,"kind":"shorted more","traded":-0.107},{"market":"US","name":"US T-Bond","class":"rates","from":-0.1103,"to":-0.0174,"d":0.0929,"kind":"covered some","traded":0.0893},{"market":"EC","name":"Euro","class":"fx","from":-0.6528,"to":-0.7094,"d":-0.0566,"kind":"shorted more","traded":-0.0802},{"market":"JY","name":"Japanese yen","class":"fx","from":0.3121,"to":0.2407,"d":-0.0713,"kind":"sold some","traded":-0.059},{"market":"TY","name":"US 10-year","class":"rates","from":-0.4106,"to":-0.4143,"d":-0.0038,"kind":"shorted more","traded":-0.0233},{"market":"ES","name":"S&P 500","class":"equity","from":0.0168,"to":0.0027,"d":-0.0141,"kind":"gone","traded":-0.0147},{"market":"MES","name":"MSCI Emerging Markets","class":"equity","from":0.0425,"to":0.0537,"d":0.0112,"kind":"bought more","traded":0.0111}]}},"never":{},"trades_known":true,"cot":{"fx":{"legacy_comm":{"r":-0.517,"pos":0,"n":2},"legacy_noncomm":{"r":0.508,"pos":2,"n":2},"legacy_small":{"r":0.172,"pos":2,"n":2},"spec":{"r":0.609,"pos":2,"n":2},"other_rept":{"r":0.162,"pos":2,"n":2},"counter":{"r":0.245,"pos":2,"n":2},"dealer":{"r":-0.505,"pos":0,"n":2}},"rates":{"legacy_comm":{"r":-0.401,"pos":0,"n":3},"legacy_noncomm":{"r":0.34,"pos":3,"n":3},"legacy_small":{"r":0.267,"pos":3,"n":3},"spec":{"r":-0.088,"pos":1,"n":3},"other_rept":{"r":0.029,"pos":2,"n":3},"counter":{"r":-0.251,"pos":0,"n":3},"dealer":{"r":0.38,"pos":3,"n":3}},"equity":{"legacy_comm":{"r":-0.206,"pos":1,"n":3},"legacy_noncomm":{"r":0.168,"pos":2,"n":3},"legacy_small":{"r":0.135,"pos":2,"n":3},"spec":{"r":-0.122,"pos":1,"n":3},"other_rept":{"r":0.541,"pos":2,"n":3},"counter":{"r":0.067,"pos":3,"n":3},"dealer":{"r":-0.175,"pos":1,"n":3}},"commodity":{"legacy_comm":{"r":-0.401,"pos":0,"n":2},"legacy_noncomm":{"r":0.362,"pos":2,"n":2},"legacy_small":{"r":0.366,"pos":2,"n":2},"spec":{"r":0.338,"pos":2,"n":2},"other_rept":{"r":0.121,"pos":1,"n":2},"counter":{"r":-0.304,"pos":0,"n":2},"dealer":{"r":-0.117,"pos":0,"n":2}}},"cot_weeks":66},{"key":"AHLT","what":"Man AHL program","url":"https://ahlt.bluemagicai.com/","as_of":"2026-12-23","stale":false,"collateral":0.955452,"lean":{"equity":0.050960000000000005,"bonds":-6.258911299999999,"usd":2.07098,"commodity":-0.13012,"gross_long":0.27142,"gross_short":3.38198,"bonds_approx":true,"bonds_unknown":[]},"then":{"week":{"date":"2026-12-16","lean":{"equity":0.058399999999999994,"bonds":-6.43755,"usd":1.9402000000000001,"commodity":-0.10549999999999998,"gross_long":0.23879999999999998,"gross_short":3.229999999999999,"bonds_approx":true,"bonds_unknown":[]},"change":{"basis":"traded","equity":-0.011799999999999998,"bonds":0.4076520000000001,"usd":0.023100000000000002,"commodity":-0.019799999999999998,"gross_long":0.14899999999999997,"gross_short":0.12210000000000001,"bonds_approx":true,"bonds_unknown":[]},"moves":[{"market":"BOBL","name":"Euro Bobl","class":"rates","from":-0.1857,"to":-0.1524,"d":0.0333,"kind":"covered some","traded":0.0396},{"market":"EC","name":"Euro","class":"fx","from":-0.4869,"to":-0.4719,"d":0.015,"kind":"covered some","traded":0.0387},{"market":"BUND","name":"Euro Bund","class":"rates","from":-0.0649,"to":-0.0309,"d":0.034,"kind":"covered some","traded":0.0352},{"market":"AD","name":"Australian dollar","class":"fx","from":-0.2106,"to":-0.2606,"d":-0.05,"kind":"shorted more","traded":-0.035},{"market":"BP","name":"British pound","class":"fx","from":-0.3159,"to":-0.3637,"d":-0.0478,"kind":"shorted more","traded":-0.0317},{"market":"GILT","name":"UK Gilt","class":"rates","from":0.024,"to":0.05,"d":0.026,"kind":"bought more","traded":0.0245},{"market":"US","name":"US T-Bond","class":"rates","from":-0.0951,"to":-0.1095,"d":-0.0144,"kind":"shorted more","traded":-0.0112},{"market":"FTSE","name":"FTSE 100","class":"equity","from":0.0818,"to":0.0778,"d":-0.004,"kind":"sold some","traded":-0.0108},{"market":"GC","name":"Gold","class":"commodity","from":-0.0896,"to":-0.1043,"d":-0.0147,"kind":"shorted more","traded":-0.0104}]},"month":{"date":"2026-11-23","lean":{"equity":0.1742,"bonds":-12.955717000000002,"usd":1.8215999999999999,"commodity":-0.041600000000000005,"gross_long":0.2728,"gross_short":3.9252999999999996,"bonds_approx":true,"bonds_unknown":[]},"change":{"basis":"traded","equity":-0.115,"bonds":6.410305000000001,"usd":0.2839,"commodity":-0.09060000000000001,"gross_long":1.0833,"gross_short":0.6119999999999999,"bonds_approx":true,"bonds_unknown":[]},"moves":[{"market":"BUND","name":"Euro Bund","class":"rates","from":-0.3451,"to":-0.0309,"d":0.3142,"kind":"covered some","traded":0.3057},{"market":"BOBL","name":"Euro Bobl","class":"rates","from":-0.4716,"to":-0.1524,"d":0.3192,"kind":"covered some","traded":0.3038},{"market":"BP","name":"British pound","class":"fx","from":-0.2032,"to":-0.3637,"d":-0.1605,"kind":"shorted more","traded":-0.1669},{"market":"AD","name":"Australian dollar","class":"fx","from":-0.1209,"to":-0.2606,"d":-0.1397,"kind":"shorted more","traded":-0.1424},{"market":"GILT","name":"UK Gilt","class":"rates","from":-0.0693,"to":0.05,"d":0.1193,"kind":"now long","traded":0.1175},{"market":"TY","name":"US 10-year","class":"rates","from":-0.4171,"to":-0.3128,"d":0.1043,"kind":"covered some","traded":0.099},{"market":"EC","name":"Euro","class":"fx","from":-0.5861,"to":-0.4719,"d":0.1142,"kind":"covered some","traded":0.0983},{"market":"FV","name":"US 5-year","class":"rates","from":-0.3953,"to":-0.314,"d":0.0813,"kind":"covered some","traded":0.0764},{"market":"ES","name":"S&P 500","class":"equity","from":0.0258,"to":-0.0438,"d":-0.0696,"kind":"now short","traded":-0.0661},{"market":"JY","name":"Japanese yen","class":"fx","from":-0.3042,"to":-0.3492,"d":-0.045,"kind":"shorted more","traded":-0.0497},{"market":"US","name":"US T-Bond","class":"rates","from":-0.1522,"to":-0.1095,"d":0.0427,"kind":"covered some","traded":0.0391},{"market":"GC","name":"Gold","class":"commodity","from":-0.072,"to":-0.1043,"d":-0.0323,"kind":"shorted more","traded":-0.0339},{"market":"HG","name":"Copper","class":"commodity","from":-0.0059,"to":-0.0378,"d":-0.0319,"kind":"shorted more","traded":-0.0316},{"market":"RTY","name":"Russell 2000","class":"equity","from":-0.0293,"to":-0.0542,"d":-0.0249,"kind":"shorted more","traded":-0.0236},{"market":"CD","name":"Canadian dollar","class":"fx","from":-0.4011,"to":-0.4239,"d":-0.0228,"kind":"shorted more","traded":-0.0234},{"market":"UB","name":"US Ultra Bond","class":"rates","from":-0.1129,"to":-0.0908,"d":0.0221,"kind":"covered some","traded":0.0193},{"market":"FTSE","name":"FTSE 100","class":"equity","from":0.0608,"to":0.0778,"d":0.017,"kind":"bought more","traded":0.0185},{"market":"DAX","name":"DAX","class":"equity","from":0.0615,"to":0.0458,"d":-0.0157,"kind":"sold some","traded":-0.0155},{"market":"NQ","name":"Nasdaq-100","class":"equity","from":-0.0032,"to":-0.0199,"d":-0.0167,"kind":"new short","traded":-0.015},{"market":"STOXX50","name":"Euro Stoxx 50","class":"equity","from":0.0354,"to":0.0197,"d":-0.0157,"kind":"sold some","traded":-0.0149},{"market":"SI","name":"Silver","class":"commodity","from":-0.0298,"to":-0.0406,"d":-0.0108,"kind":"shorted more","traded":-0.0124},{"market":"CL","name":"WTI crude","class":"commodity","from":0.0337,"to":0.023,"d":-0.0107,"kind":"sold some","traded":-0.0102}]},"cot":{"date":"2026-12-16","lean":{"equity":0.058399999999999994,"bonds":-6.43755,"usd":1.9402000000000001,"commodity":-0.10549999999999998,"gross_long":0.23879999999999998,"gross_short":3.229999999999999,"bonds_approx":true,"bonds_unknown":[]},"change":{"basis":"traded","equity":-0.011799999999999998,"bonds":0.4076520000000001,"usd":0.023100000000000002,"commodity":-0.019799999999999998,"gross_long":0.14899999999999997,"gross_short":0.12210000000000001,"bonds_approx":true,"bonds_unknown":[]},"moves":[{"market":"BOBL","name":"Euro Bobl","class":"rates","from":-0.1857,"to":-0.1524,"d":0.0333,"kind":"covered some","traded":0.0396},{"market":"EC","name":"Euro","class":"fx","from":-0.4869,"to":-0.4719,"d":0.015,"kind":"covered some","traded":0.0387},{"market":"BUND","name":"Euro Bund","class":"rates","from":-0.0649,"to":-0.0309,"d":0.034,"kind":"covered some","traded":0.0352},{"market":"AD","name":"Australian dollar","class":"fx","from":-0.2106,"to":-0.2606,"d":-0.05,"kind":"shorted more","traded":-0.035},{"market":"BP","name":"British pound","class":"fx","from":-0.3159,"to":-0.3637,"d":-0.0478,"kind":"shorted more","traded":-0.0317},{"market":"GILT","name":"UK Gilt","class":"rates","from":0.024,"to":0.05,"d":0.026,"kind":"bought more","traded":0.0245},{"market":"US","name":"US T-Bond","class":"rates","from":-0.0951,"to":-0.1095,"d":-0.0144,"kind":"shorted more","traded":-0.0112},{"market":"FTSE","name":"FTSE 100","class":"equity","from":0.0818,"to":0.0778,"d":-0.004,"kind":"sold some","traded":-0.0108},{"market":"GC","name":"Gold","class":"commodity","from":-0.0896,"to":-0.1043,"d":-0.0147,"kind":"shorted more","traded":-0.0104}]}},"never":{},"trades_known":true,"cot":{"equity":{"legacy_comm":{"r":-0.11,"pos":1,"n":3},"legacy_noncomm":{"r":0.045,"pos":2,"n":3},"legacy_small":{"r":0.396,"pos":3,"n":3},"spec":{"r":-0.246,"pos":0,"n":3},"other_rept":{"r":0.035,"pos":2,"n":3},"counter":{"r":0.408,"pos":3,"n":3},"dealer":{"r":-0.178,"pos":1,"n":3}},"rates":{"legacy_comm":{"r":0.047,"pos":2,"n":3},"legacy_noncomm":{"r":-0.182,"pos":1,"n":3},"legacy_small":{"r":0.546,"pos":3,"n":3},"spec":{"r":-0.312,"pos":0,"n":3},"other_rept":{"r":-0.179,"pos":1,"n":3},"counter":{"r":0.056,"pos":3,"n":3},"dealer":{"r":0.28,"pos":3,"n":3}},"fx":{"legacy_comm":{"r":-0.715,"pos":0,"n":6},"legacy_noncomm":{"r":0.664,"pos":6,"n":6},"legacy_small":{"r":0.636,"pos":6,"n":6},"spec":{"r":0.386,"pos":6,"n":6},"other_rept":{"r":0.095,"pos":4,"n":6},"counter":{"r":0.607,"pos":6,"n":6},"dealer":{"r":-0.712,"pos":0,"n":6}},"commodity":{"legacy_comm":{"r":-0.653,"pos":0,"n":4},"legacy_noncomm":{"r":0.612,"pos":4,"n":4},"legacy_small":{"r":0.122,"pos":3,"n":4},"spec":{"r":0.552,"pos":4,"n":4},"other_rept":{"r":-0.076,"pos":2,"n":4},"counter":{"r":-0.362,"pos":0,"n":4},"dealer":{"r":-0.488,"pos":0,"n":4}}},"cot_weeks":172},{"key":"KMLM","what":"index rules","url":"https://kmlm.bluemagicai.com/","as_of":"2026-12-24","stale":false,"collateral":1.000001,"lean":{"equity":0,"bonds":-2.976763,"usd":0.9524900000000001,"commodity":-0.07730000000000002,"gross_long":0.47497999999999996,"gross_short":1.87821,"bonds_approx":true,"bonds_unknown":[]},"then":{"week":{"date":"2026-12-17","lean":{"equity":0,"bonds":-4.85143,"usd":0.9470000000000001,"commodity":-0.0806,"gross_long":0.3549,"gross_short":1.9921999999999993,"bonds_approx":true,"bonds_unknown":[]},"change":{"basis":"traded","equity":0,"bonds":1.8877199999999998,"usd":0,"commodity":0.0064,"gross_long":0.2443,"gross_short":0,"bonds_approx":true,"bonds_unknown":[]},"moves":[{"market":"JGB","name":"Japan 10Y","class":"rates","from":0.0365,"to":0.1532,"d":0.1167,"kind":"bought more","traded":0.1177},{"market":"GILT","name":"UK Gilt","class":"rates","from":-0.1556,"to":-0.0602,"d":0.0954,"kind":"covered some","traded":0.0963},{"market":"CGB","name":"Canada 10Y","class":"rates","from":-0.1077,"to":-0.0842,"d":0.0235,"kind":"covered some","traded":0.0239}]},"month":{"date":"2026-11-24","lean":{"equity":0,"bonds":-10.415980000000001,"usd":0.8061000000000001,"commodity":-0.05339999999999998,"gross_long":0.2799,"gross_short":2.4602,"bonds_approx":true,"bonds_unknown":[]},"change":{"basis":"traded","equity":0,"bonds":6.88577,"usd":0.2111,"commodity":-0.02890000000000003,"gross_long":0.9513999999999998,"gross_short":0.31410000000000005,"bonds_approx":true,"bonds_unknown":[]},"moves":[{"market":"JGB","name":"Japan 10Y","class":"rates","from":-0.2448,"to":0.1532,"d":0.398,"kind":"now long","traded":0.3885},{"market":"GILT","name":"UK Gilt","class":"rates","from":-0.2686,"to":-0.0602,"d":0.2084,"kind":"covered some","traded":0.1938},{"market":"CGB","name":"Canada 10Y","class":"rates","from":-0.2678,"to":-0.0842,"d":0.1836,"kind":"covered some","traded":0.17},{"market":"AD","name":"Australian dollar","class":"fx","from":-0.0389,"to":-0.1593,"d":-0.1204,"kind":"shorted more","traded":-0.1265},{"market":"BUND","name":"Euro Bund","class":"rates","from":-0.2677,"to":-0.1308,"d":0.1369,"kind":"covered some","traded":0.1218},{"market":"BP","name":"British pound","class":"fx","from":-0.0887,"to":-0.1586,"d":-0.0699,"kind":"shorted more","traded":-0.0782},{"market":"HG","name":"Copper","class":"commodity","from":0.0029,"to":-0.0672,"d":-0.0701,"kind":"new short","traded":-0.0713},{"market":"ZS","name":"Soybeans","class":"commodity","from":0.0378,"to":0.0684,"d":0.0306,"kind":"bought more","traded":0.0316},{"market":"LC","name":"Live cattle","class":"commodity","from":-0.0458,"to":-0.0677,"d":-0.0219,"kind":"shorted more","traded":-0.0257},{"market":"HO","name":"Heating Oil","class":"commodity","from":0.0583,"to":0.0611,"d":0.0028,"kind":"bought more","traded":0.0139},{"market":"CL","name":"WTI crude","class":"commodity","from":0.0582,"to":0.0675,"d":0.0093,"kind":"bought more","traded":0.013}]},"cot":{"date":"2026-12-16","lean":{"equity":0,"bonds":-5.6571,"usd":0.9437,"commodity":-0.0832,"gross_long":0.3229,"gross_short":2.0609,"bonds_approx":true,"bonds_unknown":[]},"change":{"basis":"traded","equity":0,"bonds":2.6585399999999995,"usd":0,"commodity":0.0064,"gross_long":0.3413,"gross_short":0,"bonds_approx":true,"bonds_unknown":[]},"moves":[{"market":"JGB","name":"Japan 10Y","class":"rates","from":0.0117,"to":0.1532,"d":0.1415,"kind":"bought more","traded":0.1426},{"market":"GILT","name":"UK Gilt","class":"rates","from":-0.1809,"to":-0.0602,"d":0.1207,"kind":"covered some","traded":0.1204},{"market":"CGB","name":"Canada 10Y","class":"rates","from":-0.1324,"to":-0.0842,"d":0.0482,"kind":"covered some","traded":0.0478},{"market":"BUND","name":"Euro Bund","class":"rates","from":-0.1557,"to":-0.1308,"d":0.0249,"kind":"covered some","traded":0.0241}]}},"never":{"equity":"none, by its rules"},"trades_known":true,"cot":{"commodity":{"legacy_comm":{"r":-0.449,"pos":0,"n":11},"legacy_noncomm":{"r":0.414,"pos":11,"n":11},"legacy_small":{"r":0.144,"pos":9,"n":11},"spec":{"r":0.312,"pos":11,"n":11},"other_rept":{"r":-0.08,"pos":4,"n":11},"counter":{"r":-0.263,"pos":1,"n":11},"dealer":{"r":-0.215,"pos":1,"n":11}},"fx":{"legacy_comm":{"r":-0.503,"pos":0,"n":6},"legacy_noncomm":{"r":0.451,"pos":6,"n":6},"legacy_small":{"r":0.491,"pos":6,"n":6},"spec":{"r":0.354,"pos":6,"n":6},"other_rept":{"r":0.094,"pos":4,"n":6},"counter":{"r":0.4,"pos":5,"n":6},"dealer":{"r":-0.512,"pos":0,"n":6}}},"cot_weeks":155}],"grid":{"shared":[{"market":"GILT","name":"UK Gilt","class":"rates","w":{"AHLT":0.05,"KMLM":-0.0602},"members":[],"side":"split","size":0.1102},{"market":"JY","name":"Japanese yen","class":"fx","w":{"DBMF":0.2407,"AHLT":-0.3492,"KMLM":-0.1587},"members":[],"side":"split","size":0.7486},{"market":"TY","name":"US 10-year","class":"rates","w":{"DBMF":-0.4143,"AHLT":-0.3128,"KMLM":-0.2515},"members":["TN","TY"],"side":"short","size":0.9786},{"market":"US","name":"US long bond","class":"rates","w":{"DBMF":-0.0174,"AHLT":-0.2003},"members":["UB","US"],"side":"short","size":0.2177},{"market":"BUND","name":"Euro Bund","class":"rates","w":{"AHLT":-0.0309,"KMLM":-0.1308},"members":[],"side":"short","size":0.1617},{"market":"EC","name":"Euro","class":"fx","w":{"DBMF":-0.7094,"AHLT":-0.4719,"KMLM":-0.1585},"members":[],"side":"short","size":1.3398},{"market":"CD","name":"Canadian dollar","class":"fx","w":{"AHLT":-0.4239,"KMLM":-0.1604},"members":[],"side":"short","size":0.5843},{"market":"BP","name":"British pound","class":"fx","w":{"AHLT":-0.3637,"KMLM":-0.1586},"members":[],"side":"short","size":0.5223},{"market":"AD","name":"Australian dollar","class":"fx","w":{"AHLT":-0.2606,"KMLM":-0.1593},"members":[],"side":"short","size":0.4199},{"market":"SF","name":"Swiss franc","class":"fx","w":{"AHLT":-0.0583,"KMLM":-0.157},"members":[],"side":"short","size":0.2153},{"market":"GC","name":"Gold","class":"commodity","w":{"DBMF":-0.0708,"AHLT":-0.1043,"KMLM":-0.0672},"members":[],"side":"short","size":0.2423},{"market":"CL","name":"WTI crude","class":"commodity","w":{"DBMF":0.0273,"AHLT":0.023,"KMLM":0.0675},"members":[],"side":"long","size":0.1178},{"market":"HG","name":"Copper","class":"commodity","w":{"AHLT":-0.0378,"KMLM":-0.0672},"members":[],"side":"short","size":0.105}],"single":[{"market":"TU","name":"US 2-year","class":"rates","w":{"DBMF":-0.5751},"members":[],"side":"short","size":0.5751},{"market":"FV","name":"US 5-year","class":"rates","w":{"AHLT":-0.314},"members":[],"side":"short","size":0.314},{"market":"JGB","name":"Japan 10Y","class":"rates","w":{"KMLM":0.1532},"members":[],"side":"long","size":0.1532},{"market":"BOBL","name":"Euro Bobl","class":"rates","w":{"AHLT":-0.1524},"members":[],"side":"short","size":0.1524},{"market":"NE","name":"New Zealand dollar","class":"fx","w":{"AHLT":-0.1432},"members":[],"side":"short","size":0.1432},{"market":"MFS","name":"MSCI EAFE","class":"equity","w":{"DBMF":-0.101},"members":[],"side":"short","size":0.101},{"market":"CGB","name":"Canada 10Y","class":"rates","w":{"KMLM":-0.0842},"members":[],"side":"short","size":0.0842},{"market":"FTSE","name":"FTSE 100","class":"equity","w":{"AHLT":0.0778},"members":[],"side":"long","size":0.0778},{"market":"ZS","name":"Soybeans","class":"commodity","w":{"KMLM":0.0684},"members":[],"side":"long","size":0.0684},{"market":"LC","name":"Live cattle","class":"commodity","w":{"KMLM":-0.0677},"members":[],"side":"short","size":0.0677},{"market":"NG","name":"Natural Gas","class":"commodity","w":{"KMLM":-0.0676},"members":[],"side":"short","size":0.0676},{"market":"ZC","name":"Corn","class":"commodity","w":{"KMLM":-0.0661},"members":[],"side":"short","size":0.0661},{"market":"SB","name":"Sugar","class":"commodity","w":{"KMLM":0.0634},"members":[],"side":"long","size":0.0634},{"market":"ZW","name":"Wheat","class":"commodity","w":{"KMLM":-0.0633},"members":[],"side":"short","size":0.0633},{"market":"RB","name":"RBOB Gasoline","class":"commodity","w":{"KMLM":0.0614},"members":[],"side":"long","size":0.0614},{"market":"HO","name":"Heating Oil","class":"commodity","w":{"KMLM":0.0611},"members":[],"side":"long","size":0.0611},{"market":"RTY","name":"Russell 2000","class":"equity","w":{"AHLT":-0.0542},"members":[],"side":"short","size":0.0542},{"market":"MES","name":"MSCI Emerging Markets","class":"equity","w":{"DBMF":0.0537},"members":[],"side":"long","size":0.0537},{"market":"DAX","name":"DAX","class":"equity","w":{"AHLT":0.0458},"members":[],"side":"long","size":0.0458},{"market":"ES","name":"S&P 500","class":"equity","w":{"AHLT":-0.0438},"members":[],"side":"short","size":0.0438},{"market":"SI","name":"Silver","class":"commodity","w":{"AHLT":-0.0406},"members":[],"side":"short","size":0.0406},{"market":"BZ","name":"Brent Crude","class":"commodity","w":{"AHLT":0.0297},"members":[],"side":"long","size":0.0297},{"market":"TOPIX","name":"TOPIX","class":"equity","w":{"AHLT":0.0255},"members":[],"side":"long","size":0.0255},{"market":"NQ","name":"Nasdaq-100","class":"equity","w":{"AHLT":-0.0199},"members":[],"side":"short","size":0.0199},{"market":"STOXX50","name":"Euro Stoxx 50","class":"equity","w":{"AHLT":0.0197},"members":[],"side":"long","size":0.0197}]},"roles":[{"key":"legacy_noncomm","label":"Large speculators"},{"key":"legacy_comm","label":"Commercials"},{"key":"legacy_small","label":"Small traders"},{"key":"spec","label":"Speculative funds"},{"key":"other_rept","label":"Other reportables"},{"key":"counter","label":"Asset managers / producers"},{"key":"dealer","label":"Dealers / swap dealers"}],"missing":[],"perf":{"as_of":"2026-12-23","from":{"1 month":"2026-11-23","3 months":"2026-09-23","YTD":"2025-12-31","1 year":"2025-12-23","3 years":"2023-12-23"},"windows":["1 month","3 months","YTD","1 year","3 years"],"index":{"1 month":0.005166,"3 months":-0.033242,"YTD":0.116873,"1 year":0.114335,"3 years":0.044023},"funds":{"DBMF":{"1 month":0.013942,"3 months":-0.009733,"YTD":0.155854,"1 year":0.146232,"3 years":0.120363},"AHLT":{"1 month":0.036004,"3 months":-0.007545,"YTD":0.166242,"1 year":0.154494,"3 years":0.122076},"KMLM":{"1 month":-0.027008,"3 months":-0.095591,"YTD":0.082852,"1 year":0.082643,"3 years":0.011467}},"left_out":[]}};
+  const $ = id => document.getElementById(id);
+  if (!D || !D.funds || !D.funds.length) { document.querySelector(".wrap").insertAdjacentHTML("beforeend", '<p class="empty">No fund pages built yet.</p>'); return; }
+  const F = D.funds, KEYS = F.map(f => f.key);
+  const ROWS = [["equity", "Equities"], ["bonds", "Bonds"], ["usd", "US dollar"], ["commodity", "Commodities"]];
+  const CLS = { equity: "Equities", rates: "Bonds", fx: "Currencies", commodity: "Commodities" };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const sg = v => v > 0 ? "+" : v < 0 ? "−" : "";
+  const pc = (v, d = 0) => { if (v == null) return "·"; const r = Math.round(v * 100 * 10 ** d) / 10 ** d; return sg(r) + Math.abs(r).toFixed(d) + "%"; };
+  const yr = v => { if (v == null) return "·"; const r = Math.round(v * 10) / 10; return sg(r) + Math.abs(r).toFixed(1) + " yr"; };
+  const gp = v => v == null ? "·" : Math.round(v * 100) + "%";
+  const fmt = (k, v, d) => k === "bonds" ? yr(v) : pc(v, d);
+  const cl = (v, eps = 0.005) => Math.abs(v) < eps ? "zero" : v > 0 ? "pos" : "neg";
+  const kcl = (k, v) => cl(v, k === "bonds" ? 0.05 : 0.005);
+  const day = s => new Date(s + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+  /* ---------- as of ---------- */
+  $("asof").innerHTML = "Books as of " + F.map(f => `<b>${f.key}</b> <span class="${f.stale ? "old" : ""}"${f.stale ? ' title="This fund\'s page has not updated; its book is older than the others"' : ""}>${day(f.as_of)}</span>`).join(" · ") +
+    (D.cot_as_of ? `<br>Latest COT report: Tuesday ${day(D.cot_as_of)}` : "") +
+    (D.missing && D.missing.length ? `<br>Not built: ${D.missing.join(", ")}` : "");
+
+  /* ---------- leans ---------- */
+  const scale = {};
+  ROWS.forEach(([k]) => { let m = 0; F.forEach(f => { m = Math.max(m, Math.abs(f.lean[k])); if (f.then.month) m = Math.max(m, Math.abs(f.then.month.lean[k])); }); scale[k] = (m || 1) * 1.05; });
+  const bar = (v, ghost, s) => { const w = Math.min(50, Math.abs(v) / s * 50), left = v >= 0 ? 50 : 50 - w;
+    const g = ghost == null ? "" : `<s style="left:calc(${50 + Math.max(-50, Math.min(50, ghost / s * 50))}% - 1px)"></s>`;
+    return `<div class="bar"><i class="${v >= 0 ? "pos" : "neg"}" style="left:${left}%;width:${w}%"></i>${g}</div>`; };
+  $("cards").innerHTML = F.map(f => {
+    const L = f.lean, G = f.then.month && f.then.month.lean;
+    const rows = ROWS.map(([k, lab]) => f.never && f.never[k] ? `<div class="row"><span class="l">${lab}</span><span class="na">${esc(f.never[k])}</span></div>` :
+      `<div class="row"><span class="l">${lab}${k === "bonds" && L.bonds_approx ? "*" : ""}</span>${bar(L[k], G ? G[k] : null, scale[k])}<span class="v ${kcl(k, L[k])}">${fmt(k, L[k])}</span></div>`).join("");
+    return `<a class="card" href="${f.url}" aria-label="${f.key} fund page"><div class="t"><span class="tk">${f.key}</span><span class="what">${esc(f.what)}</span></div>${rows}
+      <div class="foot"><span>Gross long <b>${gp(L.gross_long)}</b></span><span>short <b>${gp(L.gross_short)}</b></span>${f.collateral == null ? "" : `<span>Collateral <b>${gp(f.collateral)}</b></span>`}</div></a>`;
+  }).join("");
+  if (F.some(f => f.lean.bonds_approx)) $("approx-note").hidden = false;
+
+  /* ---------- returns against the SG CTA Index: the return, and under it the gap in points ---------- */
+  (function () {
+    const P = D.perf, K = P ? KEYS.filter(k => P.funds[k]) : [];
+    if (!K.length) return;
+    $("s-pf").hidden = false;
+    $("pf-sub").textContent = `Total return to ${day(P.as_of)} · under each, points ahead or behind the index` +
+      (P.left_out.length ? ` · no current prices for ${P.left_out.join(", ")}` : "");
+    const gap = (v, i) => { if (v == null || i == null) return ""; const g = Math.round((v - i) * 1000) / 10; return `<div class="${cl(g, 0.05)}">${sg(g)}${Math.abs(g).toFixed(1)}</div>`; };
+    $("pf").innerHTML = `<tr><th></th>${P.windows.map(w => `<th title="from ${P.from[w]}">${w}${w === "3 years" ? '<span class="sub2">a year</span>' : ""}</th>`).join("")}</tr>` +
+      K.map(k => `<tr><td><b>${k}</b></td>${P.windows.map(w => `<td class="num">${pc(P.funds[k][w], 1)}${gap(P.funds[k][w], P.index[w])}</td>`).join("")}</tr>`).join("") +
+      `<tr class="ix"><td><b>SG CTA Index</b></td>${P.windows.map(w => `<td class="num">${pc(P.index[w], 1)}</td>`).join("")}</tr>`;
+  })();
+
+  /* ---------- what changed ---------- */
+  const LK = [["cot", D.cot_as_of ? `Since the COT report (${day(D.cot_as_of)})` : "Since the COT report"], ["week", "1 week"], ["month", "1 month"]]
+    .filter(([k]) => F.some(f => f.then[k]));
+  function drawChg(lk) {
+    $("lk").innerHTML = LK.map(([k, l]) => `<button type="button" data-lk="${k}" aria-pressed="${k === lk}">${l}</button>`).join("");
+    $("lk").querySelectorAll("button").forEach(b => b.onclick = () => drawChg(b.dataset.lk));
+    const T = f => f.then[lk];
+    $("chg").innerHTML = `<tr><th></th>${F.map(f => `<th>${f.key}<div class="cls">${T(f) ? `${day(T(f).date)} to ${day(f.as_of)}` : "no book then"}</div></th>`).join("")}</tr>` +
+      ROWS.map(([k, lab]) => `<tr><td>${lab}</td>${F.map(f => { if (!T(f) || (f.never && f.never[k])) return `<td class="num zero">·</td>`;
+        const d = T(f).change[k]; return `<td class="num ${kcl(k, d)}">${fmt(k, d, 1)}${T(f).change.basis === "weight" ? "*" : ""}</td>`; }).join("")}</tr>`).join("");
+    const byWeight = F.filter(f => T(f) && T(f).change.basis === "weight").map(f => f.key);
+    $("chg-note").innerHTML = byWeight.length
+      ? `* ${byWeight.join(", ")}: trades not known over this span, so this is the change in weight, price moves included.` : "";
+    const amt = r => r.traded == null ? r.d : r.traded;
+    $("moves").innerHTML = F.filter(T).map(f => { const mv = T(f).moves.slice(0, 3);
+      return `<div><b>${f.key}</b> ${mv.length ? mv.map(r => `${esc(r.name)} ${r.kind} <span class="num ${cl(amt(r))}">${pc(amt(r))}</span>`).join(", ") : (T(f).change.basis === "traded" ? "traded no market by a point or more" : "no market moved by a point or more")}</div>`; }).join("");
+    const all = F.filter(T).flatMap(f => T(f).moves.map(r => ({ ...r, f: f.key })));
+    const drift = r => r.traded == null ? null : r.d - r.traded;
+    $("chg-all").innerHTML = all.length ? `<tr><th>Market</th><th>Fund</th><th>Then</th><th>Now</th><th>Traded</th><th>Price move</th><th class="l">What</th></tr>` +
+      all.map(r => `<tr><td>${esc(r.name)}</td><td>${r.f}</td><td class="num ${cl(r.from)}">${pc(r.from)}</td><td class="num ${cl(r.to)}">${pc(r.to)}</td><td class="num ${cl(amt(r))}">${pc(amt(r))}${r.traded == null ? "*" : ""}</td><td class="num ${drift(r) == null ? "zero" : cl(drift(r))}">${drift(r) == null ? "·" : pc(drift(r))}</td><td class="l">${r.kind}</td></tr>`).join("")
+      : `<tr><td class="zero">Nothing traded by a point or more.</td></tr>`;
+  }
+  if (LK.length) drawChg(LK[0][0]); else $("chg").innerHTML = `<tr><td class="zero">No earlier book to compare with yet.</td></tr>`;
+
+  /* ---------- the grid ---------- */
+  (function () {
+    const G = D.grid, sh = G.shared, split = sh.filter(r => r.side === "split").length;
+    $("grid-sub").textContent = sh.length ? `${split} split · ${sh.length - split} on the same side · markets two or more funds hold` : "";
+    const label = r => `${esc(r.name)} <span class="cls">${CLS[r.class] || r.class}</span>`;
+    const cell = (r, k) => r.w[k] == null ? `<td class="zero">·</td>` : `<td><span class="pill ${cl(r.w[k])}${Math.abs(r.w[k]) < 0.02 ? " small" : ""}">${pc(r.w[k])}</span></td>`;
+    const tip = r => r.members && r.members.length ? ` title="Counts ${r.members.join(" and ")} as one market"` : "";
+    const head = last => `<tr><th>Market</th>${KEYS.map(k => `<th>${k}</th>`).join("")}${last ? "<th></th>" : ""}</tr>`;
+    $("grid").innerHTML = sh.length ? head(true) + sh.map(r => `<tr${tip(r)}><td>${label(r)}</td>${KEYS.map(k => cell(r, k)).join("")}<td><span class="tag ${r.side === "split" ? "split" : ""}">${r.side === "split" ? "split" : "all " + r.side}</span></td></tr>`).join("")
+      : `<tr><td class="zero">No market is held by two funds.</td></tr>`;
+    $("grid-one").innerHTML = head(false) + G.single.map(r => `<tr><td>${label(r)}</td>${KEYS.map(k => cell(r, k)).join("")}</tr>`).join("");
+  })();
+
+  /* ---------- COT: weekly changes, the fund pages' own measure and shading ---------- */
+  (function () {
+    const CF = F.filter(f => f.cot);
+    if (!CF.length) { $("s-cot").hidden = true; return; }
+    const CK = ["equity", "rates", "fx", "commodity"];
+    const TOP = [["legacy_noncomm", "Large speculators"], ["spec", "Leveraged funds / managed money"]];
+    const heat = x => { if (!x || x.r == null) return `<span class="heat zero">·</span>`;
+      const a = Math.abs(x.r) < 0.2 ? 0 : Math.min(Math.abs(x.r), 0.8) / 0.8 * 45, col = x.r >= 0 ? "var(--long)" : "var(--short)";
+      return `<span class="heat" title="Same way in ${x.pos} of ${x.n} markets" style="background:color-mix(in srgb, ${col} ${a.toFixed(0)}%, transparent)">${x.r >= 0 ? "+" : "−"}${Math.abs(x.r).toFixed(2)}</span>`; };
+    const get = (f, c, role) => (f.cot[c] || {})[role];
+    $("cot-sub").textContent = `Correlation of weekly changes · COT ${day(D.cot_as_of)}`;
+    $("cot").innerHTML = TOP.map(([role, lab]) => `<div><h3>${lab}</h3><div class="tw"><table><tr><th></th>${CF.map(f => `<th>${f.key}</th>`).join("")}</tr>` +
+      CK.map(c => `<tr><td>${CLS[c]}</td>${CF.map(f => `<td>${heat(get(f, c, role))}</td>`).join("")}</tr>`).join("") + `</table></div></div>`).join("");
+    $("cot-full").innerHTML = CF.map(f => `<div class="tw" style="margin-bottom:8px"><table><tr><th>${f.key}${f.cot_weeks ? ` <span class="cls">${f.cot_weeks} weeks</span>` : ""}</th>${CK.map(c => `<th>${CLS[c]}</th>`).join("")}</tr>` +
+      D.roles.map(r => `<tr><td>${esc(r.label)}</td>${CK.map(c => `<td>${heat(get(f, c, r.key))}</td>`).join("")}</tr>`).join("") + `</table></div>`).join("");
+  })();
+})();
+</script>
+<script>(function(){var i=new Image();i.src="https://bluemagicai.com/seen.gif?p=trend&r="+encodeURIComponent(document.referrer);})();</script>
+<noscript><img src="https://bluemagicai.com/seen.gif?p=trend" alt="" width="1" height="1"></noscript>
+<script>window.goatcounter={path:"/trend"};</script>
+<script data-goatcounter="https://stats.bluemagicai.com/count" async src="https://stats.bluemagicai.com/count.js"></script>
+</body></html>
